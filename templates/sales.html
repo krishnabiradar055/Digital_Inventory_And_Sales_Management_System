@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Sales & POS{% endblock %}
+{% block page_title %}Sales Management (Point of Sale){% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <!-- Left Column: Product Grid -->
+    <div class="col-12 col-xl-8">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body">
+                <div class="row g-2 align-items-center mb-3">
+                    <div class="col-12 col-md-7">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                            <input type="text" id="posSearchInput" class="form-control" placeholder="Search product name or SKU...">
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-5 d-flex gap-1 flex-wrap justify-content-md-end" id="posCategoryFilters">
+                        <button type="button" class="btn btn-sm btn-primary pos-cat-btn active" data-category="all">All</button>
+                        {% for cat in categories %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary pos-cat-btn" data-category="{{ cat.id }}">{{ cat.name }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Visual Product Cards -->
+                <div class="row g-3" id="posProductGrid">
+                    {% for p in products %}
+                    <div class="col-6 col-sm-4 col-md-4 pos-product-item"
+                         data-name="{{ p.name | lower }}"
+                         data-sku="{{ p.sku | lower }}"
+                         data-category="{{ p.category_id }}">
+                        <div class="card pos-card h-100 border">
+                            <div class="pos-card-img-wrap position-relative">
+                                <span class="badge {% if p.quantity == 0 %}bg-danger{% elif p.quantity <= p.low_stock_threshold %}bg-warning text-dark{% else %}bg-white text-dark border{% endif %} pos-stock-badge">
+                                    {{ p.quantity }} units
+                                </span>
+                                <img src="{{ p.image_url }}" alt="{{ p.name }}" class="pos-card-img">
+                            </div>
+                            <div class="card-body p-2 d-flex flex-column">
+                                <small class="text-muted" style="font-size: 0.72rem;">{{ p.category_name }} &bull; {{ p.sku }}</small>
+                                <h6 class="fw-semibold mb-2 text-truncate" title="{{ p.name }}">{{ p.name }}</h6>
+                                <div class="mt-auto d-flex align-items-center justify-content-between">
+                                    <span class="fw-bold text-primary">{{ shop_settings.currency_symbol }}{{ "%.2f"|format(p.selling_price) }}</span>
+                                    <button type="button"
+                                            class="btn btn-sm btn-primary pos-add-btn"
+                                            data-id="{{ p.id }}"
+                                            data-name="{{ p.name }}"
+                                            data-price="{{ p.selling_price }}"
+                                            data-stock="{{ p.quantity }}"
+                                            {% if p.quantity == 0 %}disabled{% endif %}>
+                                        <i class="bi bi-plus-lg"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Order Details / Cart -->
+    <div class="col-12 col-xl-4">
+        <div class="card border-0 shadow-sm sticky-pos-cart">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-cart3 text-primary me-1"></i> Order Details</h6>
+                <button type="button" class="btn btn-sm btn-outline-danger" id="clearCartBtn">Clear Cart</button>
+            </div>
+            <div class="card-body">
+                <!-- Customer Selection -->
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Customer</label>
+                    <select id="posCustomerSelect" class="form-select form-select-sm">
+                        {% for c in customers %}
+                        <option value="{{ c.id }}">{{ c.name }} ({{ c.phone }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Cart Items Container -->
+                <div id="posCartItems" class="pos-cart-list mb-3">
+                    <div class="text-center text-muted py-4 small" id="emptyCartMsg">
+                        <i class="bi bi-cart-x fs-3 d-block mb-1"></i>
+                        Cart is empty. Click "Add" on a product.
+                    </div>
+                </div>
+
+                <!-- Payment Details -->
+                <div class="bg-light rounded-3 p-3 mb-3">
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Discount (%)</label>
+                            <input type="number" id="posDiscountInput" class="form-control form-control-sm" value="0" min="0" max="100">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small mb-1">GST (%)</label>
+                            <input type="number" id="posGstInput" class="form-control form-control-sm" value="{{ shop_settings.default_gst_percent }}" min="0" max="50">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Subtotal</span>
+                        <span id="posSubtotal">{{ shop_settings.currency_symbol }}0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-1 text-danger">
+                        <span>Discount</span>
+                        <span id="posDiscountAmt">-{{ shop_settings.currency_symbol }}0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-2">
+                        <span class="text-muted">GST</span>
+                        <span id="posGstAmt">{{ shop_settings.currency_symbol }}0.00</span>
+                    </div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between fw-bold fs-6 text-dark">
+                        <span>Grand Total</span>
+                        <span id="posGrandTotal" class="text-primary">{{ shop_settings.currency_symbol }}0.00</span>
+                    </div>
+                </div>
+
+                <!-- Payment Method -->
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Payment Method</label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="payMethod" id="payCash" value="Cash" checked>
+                        <label class="btn btn-outline-primary btn-sm" for="payCash"><i class="bi bi-cash"></i> Cash</label>
+
+                        <input type="radio" class="btn-check" name="payMethod" id="payCard" value="Card">
+                        <label class="btn btn-outline-primary btn-sm" for="payCard"><i class="bi bi-credit-card"></i> Card</label>
+
+                        <input type="radio" class="btn-check" name="payMethod" id="payUpi" value="UPI">
+                        <label class="btn btn-outline-primary btn-sm" for="payUpi"><i class="bi bi-phone"></i> UPI</label>
+                    </div>
+                </div>
+
+                <div id="posAlertBox" class="alert d-none py-2 small"></div>
+
+                <button type="button" id="placeOrderBtn" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-receipt-cutoff me-1"></i> Place Order &amp; Generate Bill
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Sales History -->
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-header bg-white border-0 py-3">
+        <h6 class="fw-bold mb-0">Recent Sales Records</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th>Invoice #</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Payment</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Invoice</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in recent_sales %}
+                    <tr>
+                        <td class="fw-semibold">{{ s.invoice_number }}</td>
+                        <td class="small">{{ s.customer_name }}</td>
+                        <td class="small text-muted">{{ s.created_at }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ s.payment_method }}</span></td>
+                        <td class="text-end fw-semibold">{{ shop_settings.currency_symbol }}{{ "%.2f"|format(s.grand_total) }}</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('invoice_detail', sale_id=s.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-printer me-1"></i> View / Print
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+window.POS_CURRENCY = "{{ shop_settings.currency_symbol }}";
+</script>
+{% endblock %}

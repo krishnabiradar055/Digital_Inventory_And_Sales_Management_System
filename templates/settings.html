@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}System &amp; Shop Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Shop Details Settings -->
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-shop text-primary me-1"></i> Business &amp; Invoice Settings</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('settings') }}">
+                    <input type="hidden" name="action" value="shop">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Shop / Business Name</label>
+                            <input type="text" name="shop_name" class="form-control" value="{{ current_settings.shop_name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">GSTIN / Tax ID</label>
+                            <input type="text" name="gstin" class="form-control" value="{{ current_settings.gstin }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Phone Number</label>
+                            <input type="text" name="shop_phone" class="form-control" value="{{ current_settings.shop_phone }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Email Address</label>
+                            <input type="email" name="shop_email" class="form-control" value="{{ current_settings.shop_email }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Business Address</label>
+                            <textarea name="shop_address" class="form-control" rows="2">{{ current_settings.shop_address }}</textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Default GST (%)</label>
+                            <input type="number" step="0.1" min="0" max="50" name="default_gst_percent" class="form-control" value="{{ current_settings.default_gst_percent }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Low Stock Threshold</label>
+                            <input type="number" min="1" name="low_stock_threshold" class="form-control" value="{{ current_settings.low_stock_threshold }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Currency Symbol</label>
+                            <input type="text" name="currency_symbol" class="form-control" value="{{ current_settings.currency_symbol }}">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-3">
+                        <i class="bi bi-save me-1"></i> Save Business Settings
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Account & Password Settings -->
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-person-badge text-primary me-1"></i> Account Information</h6>
+            </div>
+            <div class="card-body small">
+                <div class="mb-2"><strong>Full Name:</strong> {{ user_info.full_name }}</div>
+                <div class="mb-2"><strong>Username:</strong> {{ user_info.username }}</div>
+                <div class="mb-2"><strong>Email:</strong> {{ user_info.email }}</div>
+                <div><strong>Role:</strong> <span class="badge bg-primary-subtle text-primary">{{ user_info.role }}</span></div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 py-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-key text-primary me-1"></i> Change Password</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('settings') }}">
+                    <input type="hidden" name="action" value="password">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Current Password</label>
+                        <input type="password" name="current_password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">New Password</label>
+                        <input type="password" name="new_password" minlength="6" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Confirm New Password</label>
+                        <input type="password" name="confirm_password" minlength="6" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary w-100">Update Password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

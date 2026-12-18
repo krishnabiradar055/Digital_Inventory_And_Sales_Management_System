@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+
+{% block content %}
+<!-- Period Filter & CSV Export Buttons -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="btn-group">
+            <a href="{{ url_for('reports', period='daily') }}" class="btn btn-sm {% if period == 'daily' %}btn-primary{% else %}btn-outline-primary{% endif %}">Daily Report</a>
+            <a href="{{ url_for('reports', period='weekly') }}" class="btn btn-sm {% if period == 'weekly' %}btn-primary{% else %}btn-outline-primary{% endif %}">Weekly Report</a>
+            <a href="{{ url_for('reports', period='monthly') }}" class="btn btn-sm {% if period == 'monthly' %}btn-primary{% else %}btn-outline-primary{% endif %}">Monthly Report</a>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('export_csv', report_type='sales') }}" class="btn btn-sm btn-outline-success">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Sales CSV
+            </a>
+            <a href="{{ url_for('export_csv', report_type='stock') }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-download me-1"></i> Export Stock CSV
+            </a>
+            <a href="{{ url_for('export_csv', report_type='low_stock') }}" class="btn btn-sm btn-outline-warning">
+                <i class="bi bi-exclamation-circle me-1"></i> Export Low-Stock CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Summary KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <small class="text-muted">Orders ({{ period | title }})</small>
+            <h4 class="fw-bold mb-0 mt-1">{{ summary.order_count }}</h4>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <small class="text-muted">Total Revenue</small>
+            <h4 class="fw-bold text-primary mb-0 mt-1">{{ shop_settings.currency_symbol }}{{ "%.2f"|format(summary.total_revenue) }}</h4>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <small class="text-muted">Total GST Collected</small>
+            <h4 class="fw-bold mb-0 mt-1">{{ shop_settings.currency_symbol }}{{ "%.2f"|format(summary.total_gst) }}</h4>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm p-3">
+            <small class="text-muted">Total Discounts</small>
+            <h4 class="fw-bold text-danger mb-0 mt-1">{{ shop_settings.currency_symbol }}{{ "%.2f"|format(summary.total_discount) }}</h4>
+        </div>
+    </div>
+</div>
+
+<!-- Best Selling Products Chart & Table -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 pt-3">
+                <h6 class="fw-bold mb-0">Best-Selling Products (Units Sold)</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="bestSellersChart" height="190"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0 pt-3">
+                <h6 class="fw-bold mb-0">Top Performing Products</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Product</th>
+                                <th class="text-center">Units Sold</th>
+                                <th class="text-end">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in best_sellers %}
+                            <tr>
+                                <td class="small fw-semibold">{{ b.product_name }}</td>
+                                <td class="text-center"><span class="badge bg-primary-subtle text-primary">{{ b.units_sold }}</span></td>
+                                <td class="text-end fw-semibold">{{ shop_settings.currency_symbol }}{{ "%.2f"|format(b.revenue) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="3" class="text-center text-muted py-4">No sales data yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock & Low-Stock Reports -->
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pt-3">
+                <h6 class="fw-bold mb-0">Low-Stock Report ({{ low_stock_report | length }})</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 300px;">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>SKU</th>
+                                <th>Product</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-center">Threshold</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in low_stock_report %}
+                            <tr>
+                                <td class="small">{{ item.sku }}</td>
+                                <td class="small fw-semibold">{{ item.name }}</td>
+                                <td class="text-center"><span class="badge bg-warning text-dark">{{ item.quantity }}</span></td>
+                                <td class="text-center small text-muted">{{ item.low_stock_threshold }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">No low-stock items!</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0 pt-3">
+                <h6 class="fw-bold mb-0">Sales Report ({{ period | title }})</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 300px;">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>Invoice</th>
+                                <th>Customer</th>
+                                <th>Date</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in sales_rows %}
+                            <tr>
+                                <td><a href="{{ url_for('invoice_detail', sale_id=s.id) }}" class="small fw-semibold text-decoration-none">{{ s.invoice_number }}</a></td>
+                                <td class="small">{{ s.customer_name }}</td>
+                                <td class="small text-muted">{{ s.created_at }}</td>
+                                <td class="text-end fw-semibold small">{{ shop_settings.currency_symbol }}{{ "%.2f"|format(s.grand_total) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">No sales in this period.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const labels = {{ best_sellers | map(attribute='product_name') | list | tojson }};
+    const values = {{ best_sellers | map(attribute='units_sold') | list | tojson }};
+    const ctx = document.getElementById("bestSellersChart");
+    if (ctx) {
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: labels.length ? labels : ["No Data"],
+                datasets: [{
+                    label: "Units Sold",
+                    data: values.length ? values : [0],
+                    backgroundColor: "#2563eb",
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
